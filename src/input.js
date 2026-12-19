@@ -2,16 +2,19 @@
 
 import os from 'os'
 import sleep from 'sleep'
+import { createRequire } from 'module'
+
+const require = createRequire(import.meta.url)
 
 let prevValue = true
 let push = null
 let release = null
 
-exports.momentary = (channel, onPush, onRelease) => {
+let momentary = (channel, onPush, onRelease) => {
   push = onPush
   release = onRelease
 
-  let gpio = null
+  let gpio
 
   // Check if raspberry
   if (os.arch() === 'arm') {
@@ -37,3 +40,5 @@ let debounce = (channel, value) => {
 
   sleep.usleep(99000)
 }
+
+export default { momentary }

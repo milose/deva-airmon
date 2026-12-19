@@ -4,10 +4,10 @@ import express from 'express'
 import env from 'dotenv'
 import moment from 'moment'
 
-import record from './record'
-import notify from './notify'
-import convert from './convert'
-import input from './input'
+import record from './record.js'
+import notify from './notify.js'
+import convert from './convert.js'
+import input from './input.js'
 
 env.config()
 

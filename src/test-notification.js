@@ -2,7 +2,7 @@
 
 import express from 'express'
 import env from 'dotenv'
-import notify from './notify'
+import notify from './notify.js'
 
 env.config()
 

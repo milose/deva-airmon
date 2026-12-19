@@ -1,15 +1,10 @@
 'use strict'
 
-import mail from 'mailgun-js'
+import fs from 'fs'
+import path from 'path'
 import pug from 'pug'
 
 export default (convertedFile) => {
-  let mailgun = mail({
-    apiKey: process.env.MAILGUN_KEY,
-    domain: process.env.MAILGUN_DOMAIN,
-    host: process.env.MAILGUN_HOST || 'api.mailgun.net',
-  })
-
   let emailVars = {
     app_name: process.env.APP_NAME,
     app_uri: process.env.APP_URI,
@@ -22,21 +17,41 @@ export default (convertedFile) => {
     // act_text: 'Play File',
   }
 
-  let message = {
-    from: `${process.env.MAIL_FROM_NAME} <${process.env.MAIL_FROM_EMAIL}>`,
-    to: process.env.MAIL_TO,
-    subject: process.env.MAIL_SUBJECT,
-    html: pug.renderFile('views/email.pug', emailVars),
-    attachment: convertedFile,
+  let form = new FormData()
+  form.append(
+    'from',
+    `${process.env.MAIL_FROM_NAME} <${process.env.MAIL_FROM_EMAIL}>`,
+  )
+  form.append('to', process.env.MAIL_TO)
+  form.append('subject', process.env.MAIL_SUBJECT)
+  form.append('html', pug.renderFile('views/email.pug', emailVars))
+
+  if (convertedFile) {
+    form.append(
+      'attachment',
+      new Blob([fs.readFileSync(convertedFile)]),
+      path.basename(convertedFile),
+    )
   }
 
-  mailgun.messages().send(message, function (error, body) {
-    if (process.env.LOG_VERBOSE) {
-      console.log('Notification sent.', body)
-    }
+  let host = process.env.MAILGUN_HOST || 'api.mailgun.net'
+  let auth = Buffer.from('api:' + process.env.MAILGUN_KEY).toString('base64')
 
-    if (error) {
-      console.error(error)
-    }
+  fetch(`https://${host}/v3/${process.env.MAILGUN_DOMAIN}/messages`, {
+    method: 'POST',
+    headers: { Authorization: 'Basic ' + auth },
+    body: form,
   })
+    .then(async (response) => {
+      let body = await response.text()
+
+      if (!response.ok) {
+        throw new Error(`Mailgun ${response.status}: ${body}`)
+      }
+
+      if (process.env.LOG_VERBOSE) {
+        console.log('Notification sent.', body)
+      }
+    })
+    .catch((error) => console.error(error))
 }
